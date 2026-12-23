@@ -1,9 +1,11 @@
 import io
 import re
+import time
 
 import pandas as pd
 import pdfplumber
 import streamlit as st
+import xlsxwriter
 
 
 # =====================================================
@@ -102,11 +104,16 @@ def processar_pdf(arquivo, progresso):
 
     with pdfplumber.open(arquivo) as pdf:
         total = len(pdf.pages)
+        inicio = time.time()
 
         for numero, pagina in enumerate(pdf.pages, start=1):
             texto = pagina.extract_text()
             pagina.close()  # libera a memória da página já lida
-            progresso.progress(numero / total, text=f"Página {numero} de {total}")
+            resta = (time.time() - inicio) / numero * (total - numero)
+            progresso.progress(
+                numero / total,
+                text=f"Página {numero} de {total} - faltam cerca de "
+                     f"{int(resta // 60)} min {int(resta % 60)} s")
 
             if not texto:
                 continue
@@ -151,7 +158,17 @@ def processar_pdf(arquivo, progresso):
 
 def gerar_excel(df):
     buffer = io.BytesIO()
-    df.to_excel(buffer, index=False, engine="openpyxl")
+    # grava linha a linha, sem montar a planilha inteira na memória
+    livro = xlsxwriter.Workbook(buffer, {"constant_memory": True})
+    aba = livro.add_worksheet("Sheet1")
+    negrito = livro.add_format({"bold": True})
+    aba.write_row(0, 0, df.columns, negrito)
+    for i, linha in enumerate(df.itertuples(index=False, name=None), start=1):
+        aba.write_row(i, 0, linha)
+    aba.freeze_panes(1, 0)
+    aba.autofilter(0, 0, len(df), len(df.columns) - 1)
+    aba.set_column(0, len(df.columns) - 1, 14)
+    livro.close()
     return buffer.getvalue()
 
 
