@@ -1,0 +1,12 @@
+# Ignora pastas auxiliares e cache do Python
+ESPELHO_EXCEL/
+__pycache__/
+venv/
+.venv/
+
+# Ignora todos os arquivos de Excel e PDF
+*.xlsx
+*.pdf
+
+# Ignora o outro script Python que você não quer subir
+automacao_excel.py
